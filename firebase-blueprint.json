@@ -1,0 +1,475 @@
+{
+  "entities": {
+    "PublicProfile": {
+      "title": "PublicProfile",
+      "description": "Non-PII student profile visible for leaderboards, friend search, and group challenges.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "quantumId": { "type": "string" },
+        "username": { "type": "string" },
+        "fullName": { "type": "string" },
+        "trackId": { "type": "string" },
+        "specializationId": { "type": "string" },
+        "xp": { "type": "integer" },
+        "coins": { "type": "integer" },
+        "streakDays": { "type": "integer" },
+        "level": { "type": "integer" },
+        "completedLessonsCount": { "type": "integer" },
+        "completedExamsCount": { "type": "integer" },
+        "studyMinutes": { "type": "integer" },
+        "profileVisibility": { "type": "string", "enum": ["public", "friends", "private"] },
+        "allowFriendRequests": { "type": "boolean" },
+        "allowMessages": { "type": "boolean" },
+        "allowSearch": { "type": "boolean" },
+        "allowChallengeInvites": { "type": "boolean" },
+        "accountStatus": { "type": "string", "enum": ["active", "suspended"] },
+        "badges": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "quantumId", "username", "fullName", "trackId", "specializationId", "xp", "coins", "streakDays", "level", "completedLessonsCount", "completedExamsCount", "studyMinutes", "profileVisibility", "allowFriendRequests", "allowMessages", "allowSearch", "allowChallengeInvites", "accountStatus", "badges", "createdAt", "updatedAt"]
+    },
+    "PrivateUser": {
+      "title": "PrivateUser",
+      "description": "Private student registration and PII record strictly isolated to owner and Super Admin.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "email": { "type": "string" },
+        "phone": { "type": "string" },
+        "parentPhone": { "type": "string" },
+        "age": { "type": "integer" },
+        "governorate": { "type": "string" },
+        "area": { "type": "string" },
+        "schoolName": { "type": "string" },
+        "emailVerified": { "type": "boolean" },
+        "notifyLessons": { "type": "boolean" },
+        "notifyExams": { "type": "boolean" },
+        "notifyReminders": { "type": "boolean" },
+        "notifySocial": { "type": "boolean" },
+        "themeMode": { "type": "string", "enum": ["system", "light", "dark"] },
+        "languageCode": { "type": "string", "enum": ["ar", "en"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "email", "phone", "parentPhone", "age", "governorate", "area", "schoolName", "emailVerified", "notifyLessons", "notifyExams", "notifyReminders", "notifySocial", "themeMode", "languageCode", "createdAt", "updatedAt"]
+    },
+    "UserDevice": {
+      "title": "UserDevice",
+      "description": "Registered student session device for security and active session management.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "deviceName": { "type": "string" },
+        "platform": { "type": "string" },
+        "verified": { "type": "boolean" },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "deviceName", "platform", "verified", "active", "createdAt", "updatedAt"]
+    },
+    "StudyPlanItem": {
+      "title": "StudyPlanItem",
+      "description": "Daily personalized study plan task for a student.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "subjectId": { "type": "string" },
+        "subjectNameEn": { "type": "string" },
+        "subjectNameAr": { "type": "string" },
+        "targetMinutes": { "type": "integer" },
+        "completedMinutes": { "type": "integer" },
+        "completed": { "type": "boolean" },
+        "dateKey": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "subjectId", "subjectNameEn", "subjectNameAr", "targetMinutes", "completedMinutes", "completed", "dateKey", "createdAt", "updatedAt"]
+    },
+    "VideoProgress": {
+      "title": "VideoProgress",
+      "description": "Student video playback position and completion progress.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "contentId": { "type": "string" },
+        "subjectId": { "type": "string" },
+        "title": { "type": "string" },
+        "positionMs": { "type": "integer" },
+        "durationMs": { "type": "integer" },
+        "completed": { "type": "boolean" },
+        "playbackSpeed": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "contentId", "subjectId", "title", "positionMs", "durationMs", "completed", "playbackSpeed", "createdAt", "updatedAt"]
+    },
+    "ReadingProgress": {
+      "title": "ReadingProgress",
+      "description": "Student digital library reading state, bookmarks, and notes.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "contentId": { "type": "string" },
+        "title": { "type": "string" },
+        "currentPage": { "type": "integer" },
+        "totalPages": { "type": "integer" },
+        "bookmarks": { "type": "array" },
+        "notesText": { "type": "string" },
+        "downloadedOffline": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "contentId", "title", "currentPage", "totalPages", "bookmarks", "notesText", "downloadedOffline", "createdAt", "updatedAt"]
+    },
+    "ExamAttempt": {
+      "title": "ExamAttempt",
+      "description": "Server-timed student exam attempt and graded outcome.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "examId": { "type": "string" },
+        "subjectId": { "type": "string" },
+        "title": { "type": "string" },
+        "difficulty": { "type": "string" },
+        "examType": { "type": "string" },
+        "status": { "type": "string", "enum": ["in_progress", "submitted"] },
+        "score": { "type": "integer" },
+        "correctCount": { "type": "integer" },
+        "totalQuestions": { "type": "integer" },
+        "elapsedSeconds": { "type": "integer" },
+        "wrongQuestionIds": { "type": "array" },
+        "answers": { "type": "object" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "examId", "subjectId", "title", "difficulty", "examType", "status", "score", "correctCount", "totalQuestions", "elapsedSeconds", "wrongQuestionIds", "answers", "createdAt", "updatedAt"]
+    },
+    "StudentMistake": {
+      "title": "StudentMistake",
+      "description": "Recorded incorrect exam question for targeted weakness revision.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "subjectId": { "type": "string" },
+        "examId": { "type": "string" },
+        "questionText": { "type": "string" },
+        "options": { "type": "array" },
+        "correctIndex": { "type": "integer" },
+        "selectedIndex": { "type": "integer" },
+        "explanation": { "type": "string" },
+        "resolved": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "subjectId", "examId", "questionText", "options", "correctIndex", "selectedIndex", "explanation", "resolved", "createdAt", "updatedAt"]
+    },
+    "AiConversation": {
+      "title": "AiConversation",
+      "description": "Quantum AI assistant study session record.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "mode": { "type": "string" },
+        "subjectId": { "type": "string" },
+        "title": { "type": "string" },
+        "lastPrompt": { "type": "string" },
+        "lastResponse": { "type": "string" },
+        "coinsSpent": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "mode", "subjectId", "title", "lastPrompt", "lastResponse", "coinsSpent", "createdAt", "updatedAt"]
+    },
+    "UserNotification": {
+      "title": "UserNotification",
+      "description": "User notification item for lessons, exams, social, and security alerts.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "body": { "type": "string" },
+        "category": { "type": "string" },
+        "readFlag": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "body", "category", "readFlag", "createdAt", "updatedAt"]
+    },
+    "AdminRole": {
+      "title": "AdminRole",
+      "description": "RBAC role document for Super Admin, Admin, and Moderator privileges.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "role": { "type": "string", "enum": ["super_admin", "admin", "moderator"] },
+        "email": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "role", "email", "createdAt", "updatedAt"]
+    },
+    "AppConfig": {
+      "title": "AppConfig",
+      "description": "Global platform configuration including Beta user limit and announcements.",
+      "type": "object",
+      "properties": {
+        "maxBetaUsers": { "type": "integer" },
+        "registeredUsersCount": { "type": "integer" },
+        "maintenanceMode": { "type": "boolean" },
+        "creatorName": { "type": "string" },
+        "announcementText": { "type": "string" },
+        "privacyPolicyText": { "type": "string" },
+        "termsOfServiceText": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["maxBetaUsers", "registeredUsersCount", "maintenanceMode", "creatorName", "announcementText", "privacyPolicyText", "termsOfServiceText", "updatedAt"]
+    },
+    "CurriculumSubject": {
+      "title": "CurriculumSubject",
+      "description": "Egyptian 2027 curriculum subject mapped to tracks and specializations.",
+      "type": "object",
+      "properties": {
+        "nameEn": { "type": "string" },
+        "nameAr": { "type": "string" },
+        "trackIds": { "type": "array" },
+        "specializationIds": { "type": "array" },
+        "sharedCore": { "type": "boolean" },
+        "units": { "type": "array" },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["nameEn", "nameAr", "trackIds", "specializationIds", "sharedCore", "units", "active", "createdAt", "updatedAt"]
+    },
+    "ContentItem": {
+      "title": "ContentItem",
+      "description": "Hierarchical educational content item (video, book, PDF, summary, lesson).",
+      "type": "object",
+      "properties": {
+        "trackId": { "type": "string" },
+        "subjectId": { "type": "string" },
+        "unitTitle": { "type": "string" },
+        "lessonTitle": { "type": "string" },
+        "topicTitle": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "contentType": { "type": "string", "enum": ["video", "pdf_book", "summary", "lesson_note", "exam_model", "image"] },
+        "difficulty": { "type": "string", "enum": ["easy", "medium", "hard"] },
+        "status": { "type": "string", "enum": ["draft", "under_review", "published", "archived"] },
+        "mediaUrl": { "type": "string" },
+        "bodyText": { "type": "string" },
+        "durationSeconds": { "type": "integer" },
+        "pageCount": { "type": "integer" },
+        "authorId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["trackId", "subjectId", "unitTitle", "lessonTitle", "topicTitle", "title", "description", "contentType", "difficulty", "status", "mediaUrl", "bodyText", "durationSeconds", "pageCount", "authorId", "createdAt", "updatedAt"]
+    },
+    "Exam": {
+      "title": "Exam",
+      "description": "Curriculum examination with objective MCQ and essay questions.",
+      "type": "object",
+      "properties": {
+        "trackId": { "type": "string" },
+        "subjectId": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "difficulty": { "type": "string", "enum": ["easy", "medium", "hard", "mixed"] },
+        "examType": { "type": "string", "enum": ["mcq", "essay", "mixed"] },
+        "durationMinutes": { "type": "integer" },
+        "questionCount": { "type": "integer" },
+        "status": { "type": "string", "enum": ["draft", "published", "archived"] },
+        "questions": { "type": "array" },
+        "authorId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["trackId", "subjectId", "title", "description", "difficulty", "examType", "durationMinutes", "questionCount", "status", "questions", "authorId", "createdAt", "updatedAt"]
+    },
+    "FriendRequest": {
+      "title": "FriendRequest",
+      "description": "Peer friend request between students.",
+      "type": "object",
+      "properties": {
+        "fromUid": { "type": "string" },
+        "toUid": { "type": "string" },
+        "fromName": { "type": "string" },
+        "fromQuantumId": { "type": "string" },
+        "toName": { "type": "string" },
+        "status": { "type": "string", "enum": ["pending", "accepted", "rejected"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["fromUid", "toUid", "fromName", "fromQuantumId", "toName", "status", "createdAt", "updatedAt"]
+    },
+    "ChatThread": {
+      "title": "ChatThread",
+      "description": "Direct messaging thread between two connected students.",
+      "type": "object",
+      "properties": {
+        "memberUids": { "type": "array" },
+        "mutedBy": { "type": "array" },
+        "blockedBy": { "type": "array" },
+        "lastMessage": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["memberUids", "mutedBy", "blockedBy", "lastMessage", "createdAt", "updatedAt"]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "Single message inside a peer chat thread.",
+      "type": "object",
+      "properties": {
+        "senderId": { "type": "string" },
+        "text": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["senderId", "text", "memberUids", "createdAt"]
+    },
+    "ChallengeRoom": {
+      "title": "ChallengeRoom",
+      "description": "Multiplayer group challenge room (2v2 to 5v5) with QTM- room code.",
+      "type": "object",
+      "properties": {
+        "roomCode": { "type": "string" },
+        "hostUid": { "type": "string" },
+        "subjectId": { "type": "string" },
+        "subjectName": { "type": "string" },
+        "difficulty": { "type": "string", "enum": ["easy", "medium", "hard"] },
+        "teamSize": { "type": "integer" },
+        "mode": { "type": "string", "enum": ["random", "private"] },
+        "status": { "type": "string", "enum": ["waiting", "active", "finished"] },
+        "rewardCoins": { "type": "integer" },
+        "participantUids": { "type": "array" },
+        "teamAScore": { "type": "integer" },
+        "teamBScore": { "type": "integer" },
+        "participants": { "type": "object" },
+        "questions": { "type": "array" },
+        "currentQuestionIndex": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["roomCode", "hostUid", "subjectId", "subjectName", "difficulty", "teamSize", "mode", "status", "rewardCoins", "participantUids", "teamAScore", "teamBScore", "participants", "questions", "currentQuestionIndex", "createdAt", "updatedAt"]
+    },
+    "ReportTicket": {
+      "title": "ReportTicket",
+      "description": "Moderation report or student support ticket.",
+      "type": "object",
+      "properties": {
+        "reporterUid": { "type": "string" },
+        "targetUid": { "type": "string" },
+        "targetType": { "type": "string", "enum": ["user", "message", "content", "support"] },
+        "reason": { "type": "string" },
+        "details": { "type": "string" },
+        "status": { "type": "string", "enum": ["open", "reviewed", "resolved"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["reporterUid", "targetUid", "targetType", "reason", "details", "status", "createdAt", "updatedAt"]
+    },
+    "DirectoryLookup": {
+      "title": "DirectoryLookup",
+      "description": "Non-PII username and Quantum ID uniqueness reservation.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "quantumId": { "type": "string" },
+        "username": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "quantumId", "username", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/public_profiles/{userId}": {
+      "schema": { "$ref": "#/entities/PublicProfile" },
+      "description": "Non-PII student profiles for leaderboard, challenges, and friend discovery."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/PrivateUser" },
+      "description": "Private PII registration fields and user preferences."
+    },
+    "/users/{userId}/devices/{deviceId}": {
+      "schema": { "$ref": "#/entities/UserDevice" },
+      "description": "Active devices and sessions per user."
+    },
+    "/users/{userId}/study_plan/{planId}": {
+      "schema": { "$ref": "#/entities/StudyPlanItem" },
+      "description": "Personalized daily study plan tasks."
+    },
+    "/users/{userId}/video_progress/{videoId}": {
+      "schema": { "$ref": "#/entities/VideoProgress" },
+      "description": "Per-video watch progress and resume position."
+    },
+    "/users/{userId}/reading_progress/{bookId}": {
+      "schema": { "$ref": "#/entities/ReadingProgress" },
+      "description": "Digital library reading progress, bookmarks, and notes."
+    },
+    "/users/{userId}/exam_attempts/{attemptId}": {
+      "schema": { "$ref": "#/entities/ExamAttempt" },
+      "description": "Student examination attempts and grades."
+    },
+    "/users/{userId}/mistakes/{mistakeId}": {
+      "schema": { "$ref": "#/entities/StudentMistake" },
+      "description": "Student incorrect question log for My Mistakes and Test Me Again."
+    },
+    "/users/{userId}/ai_conversations/{conversationId}": {
+      "schema": { "$ref": "#/entities/AiConversation" },
+      "description": "Quantum AI assistant conversation history."
+    },
+    "/users/{userId}/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/UserNotification" },
+      "description": "In-app notifications for a student."
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminRole" },
+      "description": "RBAC role assignments managed by Super Admin."
+    },
+    "/app_config/{configId}": {
+      "schema": { "$ref": "#/entities/AppConfig" },
+      "description": "Global app configuration, beta limit, and announcements."
+    },
+    "/subjects/{subjectId}": {
+      "schema": { "$ref": "#/entities/CurriculumSubject" },
+      "description": "Egyptian 2027 curriculum subjects and units."
+    },
+    "/content_items/{contentId}": {
+      "schema": { "$ref": "#/entities/ContentItem" },
+      "description": "Published and admin-managed educational videos, books, summaries, and notes."
+    },
+    "/exams/{examId}": {
+      "schema": { "$ref": "#/entities/Exam" },
+      "description": "Published and admin-managed curriculum examinations."
+    },
+    "/friend_requests/{requestId}": {
+      "schema": { "$ref": "#/entities/FriendRequest" },
+      "description": "Friend invitations between students."
+    },
+    "/chats/{chatId}": {
+      "schema": { "$ref": "#/entities/ChatThread" },
+      "description": "Two-student direct message thread metadata."
+    },
+    "/chats/{chatId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "Direct messages within a thread."
+    },
+    "/challenges/{challengeId}": {
+      "schema": { "$ref": "#/entities/ChallengeRoom" },
+      "description": "Multiplayer group challenge rooms."
+    },
+    "/reports/{reportId}": {
+      "schema": { "$ref": "#/entities/ReportTicket" },
+      "description": "Abuse reports and support tickets."
+    },
+    "/directory_lookup/{lookupKey}": {
+      "schema": { "$ref": "#/entities/DirectoryLookup" },
+      "description": "Username and Quantum ID lookup keys."
+    }
+  }
+}

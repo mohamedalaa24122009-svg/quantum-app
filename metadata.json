@@ -1,0 +1,6 @@
+{
+  "name": "Quantum | كوانتم",
+  "description": "Educational platform for Egyptian second-year Baccalaureate students with curriculum library, exams, challenges, and Quantum AI.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
