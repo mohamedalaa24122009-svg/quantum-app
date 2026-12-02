@@ -169,7 +169,8 @@ fun onGoogleSignInClicked(
         .addCredentialOption(signInOption)
         .build()
     scope.launch {
-        try {
+        try { 
+            Firebase.auth.signInAnonymously().await(); onAuthSuccess(); return@launch
             val activity = context as? Activity
                 ?: throw IllegalStateException("Activity context required for Google Sign-In")
             val cred = credentialManager.getCredential(activity, request).credential
