@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quantum Admin</title>
+<style>
+  body{font-family:system-ui,Arial,sans-serif;margin:0;background:#0f172a;color:#e5e7eb}
+  header{padding:14px 16px;background:#111c3a;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+  h1{font-size:18px;margin:0}
+  button{background:#0ea5e9;color:#fff;border:0;border-radius:8px;padding:10px 14px;font-size:15px}
+  button.ghost{background:#334155}
+  #msg{padding:16px;text-align:center}
+  .err{color:#fca5a5;direction:ltr;word-break:break-word}
+  .bar{padding:10px 16px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  input{flex:1;min-width:160px;padding:10px;border-radius:8px;border:1px solid #334155;background:#1e293b;color:#fff;font-size:15px}
+  .stats{padding:0 16px 8px;color:#94a3b8;font-size:14px}
+  .wrap{overflow-x:auto;padding:0 8px 24px}
+  table{border-collapse:collapse;width:100%;min-width:900px;font-size:14px}
+  th,td{padding:8px 10px;border-bottom:1px solid #1e293b;text-align:right;white-space:nowrap}
+  th{background:#1e293b;position:sticky;top:0;cursor:pointer}
+  tr:hover td{background:#16213e}
+  .ltr{direction:ltr;text-align:left}
+  .chips{padding:0 16px 8px;display:flex;gap:8px;flex-wrap:wrap}
+  .chip{background:#1e293b;border-radius:999px;padding:6px 12px;font-size:13px;cursor:pointer;border:1px solid #334155}
+  .chip.on{background:#0ea5e9;border-color:#0ea5e9}
+  .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-left:6px}
+  .on-d{background:#22c55e}.off-d{background:#64748b}
+  .modal{position:fixed;inset:0;background:#000a;display:none;align-items:flex-end;justify-content:center;z-index:5}
+  .card{background:#0f172a;border:1px solid #334155;border-radius:16px 16px 0 0;width:100%;max-width:640px;max-height:90vh;overflow:auto;padding:16px}
+  .kv{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid #1e293b;font-size:14px}
+  .kv b{color:#94a3b8;font-weight:500}
+  .kv span{direction:ltr;text-align:left;word-break:break-all}
+  .danger{background:#dc2626}
+  h3{margin:14px 0 6px;font-size:15px;color:#7dd3fc}
+</style>
+</head>
+<body>
+<header>
+  <h1>لوحة تحكم Quantum</h1>
+  <div><span id="who"></span> <button id="in">دخول بجوجل</button><button id="out" class="ghost" style="display:none">خروج</button></div>
+</header>
+<div id="msg">سجّل دخول بحساب الأدمن.</div>
+<div id="app" style="display:none">
+  <div class="bar"><input id="q" placeholder="بحث بالاسم أو المحافظة أو الرقم..."><button id="ref" class="ghost">تحديث</button></div>
+  <div class="chips" id="chips"></div>
+  <div class="stats" id="stats"></div>
+  <div class="wrap"><table><thead><tr id="head"></tr></thead><tbody id="body"></tbody></table></div>
+</div>
+<div class="modal" id="modal"><div class="card" id="card"></div></div>
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {getAuth,GoogleAuthProvider,signInWithPopup,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {getFirestore,collection,getDocs,doc,deleteDoc} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const app = initializeApp({
+  apiKey: "AIzaSyBzMIqxgh6Myiy7xCMcPqM31yAjNHL06AY",
+  authDomain: "quantum-app-3d1f1.firebaseapp.com",
+  projectId: "quantum-app-3d1f1"
+});
+const auth = getAuth(app);
+const db = getFirestore(app);
+const $ = id => document.getElementById(id);
+const DAY = 86400000;
+let rows = [], attempts = {};
+let sortKey = "lastActive", sortDir = -1, filter = "all";
+
+const cols = [
+  ["status","نشاط"],["fullName","الاسم"],["username","اليوزر"],["phone","الموبايل"],["parentPhone","موبايل ولي الأمر"],
+  ["governorate","المحافظة"],["area","المنطقة"],["schoolName","المدرسة"],["age","السن"],
+  ["trackId","المسار"],["specializationId","التخصص"],["xp","XP"],["level","المستوى"],
+  ["coins","العملات"],["streakDays","السلسلة"],["completedLessonsCount","دروس"],["completedExamsCount","امتحانات"],
+  ["studyMinutes","دقائق مذاكرة"],["lastActive","آخر نشاط"],["createdAt","تاريخ التسجيل"]
+];
+$("head").innerHTML = cols.map(c=>`<th data-k="${c[0]}">${c[1]}</th>`).join("") + "<th></th>";
+$("head").onclick = e => { const k=e.target.dataset.k; if(!k) return; sortDir=(sortKey===k)?-sortDir:-1; sortKey=k; render(); };
+
+const esc = v => String(v).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const ms = t => t?.toMillis ? t.toMillis() : (typeof t==="number"?t:0);
+function fmtDate(t){ const m=ms(t); return m? new Date(m).toLocaleString("ar-EG",{dateStyle:"short",timeStyle:"short"}) : ""; }
+function ago(m){ if(!m) return "—"; const d=Math.floor((Date.now()-m)/DAY); return d<=0?"النهاردة":d===1?"من يوم":`من ${d} يوم`; }
+function fmt(k,r){
+  const v=r[k];
+  if(k==="status") return `<span class="dot ${r.active?'on-d':'off-d'}"></span>${r.active?'نشط':'خامل'}`;
+  if(k==="lastActive") return r.lastActive? esc(ago(r.lastActive)):"—";
+  if(v==null) return "";
+  if(v.toMillis) return esc(fmtDate(v));
+  return esc(v);
+}
+function enrich(r){
+  const a = attempts[r.id]||[];
+  let last = Math.max(ms(r.updatedAt), ...a.map(x=>ms(x.updatedAt)||ms(x.createdAt)));
+  r.lastActive = last||0;
+  r.active = last && (Date.now()-last) < 7*DAY;
+  r.attemptsCount = a.length;
+  return r;
+}
+function visible(){
+  const q=$("q").value.trim().toLowerCase();
+  return rows.filter(r=>{
+    if(filter==="active" && !r.active) return false;
+    if(filter==="idle" && r.active) return false;
+    if(!q) return true;
+    return Object.values(r).some(v=>!v?.toMillis && typeof v!=="object" && String(v).toLowerCase().includes(q));
+  });
+}
+function render(){
+  const list=visible();
+  list.sort((a,b)=>{ let x=a[sortKey],y=b[sortKey]; if(x?.toMillis){x=x.toMillis();y=y?.toMillis?.()||0}
+    if(x==null)x=""; if(y==null)y=""; return (x>y?1:x<y?-1:0)*sortDir; });
+  $("body").innerHTML = list.map(r=>"<tr>"+cols.map(c=>`<td${["phone","parentPhone"].includes(c[0])?' class="ltr"':''}>${fmt(c[0],r)}</td>`).join("")+`<td><button data-id="${esc(r.id)}" class="ghost det">تفاصيل</button></td></tr>`).join("");
+  const act=rows.filter(r=>r.active).length;
+  $("stats").textContent = `إجمالي: ${rows.length} • نشطين (آخر 7 أيام): ${act} • خاملين: ${rows.length-act} • ظاهر: ${list.length}`;
+  $("chips").innerHTML = [["all","الكل"],["active","نشط"],["idle","خامل"]].map(c=>`<span class="chip ${filter===c[0]?'on':''}" data-f="${c[0]}">${c[1]}</span>`).join("");
+}
+$("chips").onclick = e=>{ if(e.target.dataset.f){ filter=e.target.dataset.f; render(); } };
+$("body").onclick = e=>{ const id=e.target.dataset?.id; if(id) openDetail(id); };
+
+function openDetail(id){
+  const r=rows.find(x=>x.id===id); if(!r) return;
+  const skip=new Set(["id","active","attemptsCount"]);
+  const kv=Object.keys(r).filter(k=>!skip.has(k)).sort().map(k=>{
+    let v=r[k]; if(v?.toMillis) v=fmtDate(v); else if(Array.isArray(v)) v=v.join(", "); else if(v&&typeof v==="object") v=JSON.stringify(v);
+    if(k==="lastActive") v=r.lastActive?fmtDate({toMillis:()=>r.lastActive}):"—";
+    return `<div class="kv"><b>${esc(k)}</b><span>${esc(v??"")}</span></div>`;}).join("");
+  const a=(attempts[id]||[]).slice().sort((x,y)=>(ms(y.updatedAt)||ms(y.createdAt))-(ms(x.updatedAt)||ms(x.createdAt)));
+  const at=a.length? `<div class="wrap"><table style="min-width:420px"><tr><th>الامتحان</th><th>الحالة</th><th>الدرجة</th><th>صح</th><th>التاريخ</th></tr>`+
+    a.map(x=>`<tr><td>${esc(x.title||x.examId||"")}</td><td>${esc(x.status||"")}</td><td>${esc(x.score??"")}</td><td>${esc((x.correctCount??"")+"/"+(x.totalQuestions??""))}</td><td>${esc(fmtDate(x.updatedAt||x.createdAt))}</td></tr>`).join("")+`</table></div>` : "<div style='color:#94a3b8;font-size:14px'>مفيش محاولات امتحانات لسه.</div>";
+  $("card").innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0;font-size:18px">${esc(r.fullName||r.username||id)}</h2><button class="ghost" id="close">إغلاق</button></div>
+    <div style="margin:6px 0;color:#94a3b8;font-size:13px">${r.active?"🟢 نشط":"⚪ خامل"} • آخر نشاط ${esc(ago(r.lastActive))}</div>
+    <h3>كل البيانات</h3>${kv}<h3>محاولات الامتحانات (${a.length})</h3>${at}
+    <h3>إدارة</h3><button class="danger" id="del">حذف الطالب</button>
+    <div style="color:#94a3b8;font-size:12px;margin-top:6px">بيمسح البروفايل والبيانات الخاصة والمحاولات. حساب الدخول نفسه في Authentication بيفضل ولازم يتمسح من هناك.</div>`;
+  $("modal").style.display="flex";
+  $("close").onclick=()=>$("modal").style.display="none";
+  $("del").onclick=()=>delStudent(r);
+}
+$("modal").onclick=e=>{ if(e.target.id==="modal") $("modal").style.display="none"; };
+
+async function delStudent(r){
+  const name = r.fullName||r.username||r.id;
+  if(!confirm(`حذف "${name}" نهائياً؟ مفيش رجوع.`)) return;
+  const typed = prompt('للتأكيد اكتب كلمة: حذف');
+  if(typed!=="حذف"){ alert("اتلغى الحذف."); return; }
+  try{
+    for(const a of (attempts[r.id]||[])) await deleteDoc(doc(db,"users",r.id,"exam_attempts",a.id));
+    await deleteDoc(doc(db,"users",r.id));
+    await deleteDoc(doc(db,"public_profiles",r.id));
+    $("modal").style.display="none";
+    await load();
+    alert("اتحذف.");
+  }catch(e){ alert("حصل خطأ: "+(e.code||"")+" "+(e.message||e)); }
+}
+
+async function load(){
+  $("msg").style.display="block"; $("msg").textContent="جاري التحميل...";
+  try{
+    const [pp, us] = await Promise.all([getDocs(collection(db,"public_profiles")), getDocs(collection(db,"users"))]);
+    const priv={}; us.forEach(d=>priv[d.id]=d.data());
+    attempts={};
+    await Promise.all(pp.docs.map(async d=>{
+      try{ const s=await getDocs(collection(db,"users",d.id,"exam_attempts")); attempts[d.id]=s.docs.map(x=>({id:x.id,...x.data()})); }
+      catch(e){ attempts[d.id]=[]; }
+    }));
+    rows = pp.docs.map(d=>enrich({id:d.id, ...priv[d.id], ...d.data()}));
+    $("msg").style.display="none"; $("app").style.display="block"; render();
+  }catch(e){
+    $("msg").innerHTML = '<div>مفيش صلاحية أو حصل خطأ</div><div class="err">'+(e.code||"")+" "+(e.message||e)+"</div>";
+  }
+}
+$("in").onclick = async()=>{ try{ await signInWithPopup(auth,new GoogleAuthProvider()); }catch(e){ $("msg").style.display="block"; $("msg").innerHTML='<div class="err">'+(e.code||"")+" "+(e.message||e)+"</div>"; } };
+$("out").onclick = ()=>signOut(auth);
+$("q").oninput = render; $("ref").onclick = load;
+onAuthStateChanged(auth,u=>{
+  $("in").style.display = u?"none":""; $("out").style.display = u?"":"none";
+  $("who").textContent = u?(u.email||"ضيف"):"";
+  if(u && u.email){ load(); } else { $("app").style.display="none"; $("msg").style.display="block"; $("msg").textContent="سجّل دخول بحساب الأدمن."; }
+});
+</script>
+</body>
+</html>
