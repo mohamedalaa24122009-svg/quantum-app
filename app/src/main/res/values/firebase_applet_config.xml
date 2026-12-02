@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8" standalone="no"?>
 <resources>
-    <string name="firestore_database_id" translatable="false">ai-studio-android-quantum-2ee4080c-24e6-4eb5-81c3-15014be60b40</string>
+    <string name="firestore_database_id" translatable="false">(default)</string>
     <string name="recaptcha_site_key" translatable="false">6LcmHjwuAAAAAClL86l2sA6GFKpBTvsRHRkStbAl</string>
 </resources>
