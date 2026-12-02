@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quantum Admin</title>
+<style>
+  body{font-family:system-ui,Arial,sans-serif;margin:0;background:#0f172a;color:#e5e7eb}
+  header{padding:14px 16px;background:#111c3a;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+  h1{font-size:18px;margin:0}
+  button{background:#0ea5e9;color:#fff;border:0;border-radius:8px;padding:10px 14px;font-size:15px}
+  button.ghost{background:#334155}
+  #msg{padding:16px;text-align:center}
+  .err{color:#fca5a5;direction:ltr;word-break:break-word}
+  .bar{padding:10px 16px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  input{flex:1;min-width:160px;padding:10px;border-radius:8px;border:1px solid #334155;background:#1e293b;color:#fff;font-size:15px}
+  .stats{padding:0 16px 8px;color:#94a3b8;font-size:14px}
+  .wrap{overflow-x:auto;padding:0 8px 24px}
+  table{border-collapse:collapse;width:100%;min-width:900px;font-size:14px}
+  th,td{padding:8px 10px;border-bottom:1px solid #1e293b;text-align:right;white-space:nowrap}
+  th{background:#1e293b;position:sticky;top:0;cursor:pointer}
+  tr:hover td{background:#16213e}
+  .ltr{direction:ltr;text-align:left}
+</style>
+</head>
+<body>
+<header>
+  <h1>لوحة تحكم Quantum</h1>
+  <div><span id="who"></span> <button id="in">دخول بجوجل</button><button id="out" class="ghost" style="display:none">خروج</button></div>
+</header>
+<div id="msg">سجّل دخول بحساب الأدمن.</div>
+<div id="app" style="display:none">
+  <div class="bar"><input id="q" placeholder="بحث بالاسم أو المحافظة أو الرقم..."><button id="ref" class="ghost">تحديث</button></div>
+  <div class="stats" id="stats"></div>
+  <div class="wrap"><table><thead><tr id="head"></tr></thead><tbody id="body"></tbody></table></div>
+</div>
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {getAuth,GoogleAuthProvider,signInWithPopup,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {getFirestore,collection,getDocs} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const app = initializeApp({
+  apiKey: "AIzaSyBzMIqxgh6Myiy7xCMcPqM31yAjNHL06AY",
+  authDomain: "quantum-app-3d1f1.firebaseapp.com",
+  projectId: "quantum-app-3d1f1"
+});
+const auth = getAuth(app);
+const db = getFirestore(app);
+const $ = id => document.getElementById(id);
+let rows = [];
+let sortKey = "xp", sortDir = -1;
+
+const cols = [
+  ["fullName","الاسم"],["username","اليوزر"],["phone","الموبايل"],["parentPhone","موبايل ولي الأمر"],
+  ["governorate","المحافظة"],["area","المنطقة"],["schoolName","المدرسة"],["age","السن"],
+  ["trackId","المسار"],["specializationId","التخصص"],["xp","XP"],["level","المستوى"],
+  ["coins","العملات"],["streakDays","السلسلة"],["completedLessonsCount","دروس"],["completedExamsCount","امتحانات"],
+  ["studyMinutes","دقائق مذاكرة"],["accountStatus","الحالة"],["createdAt","تاريخ التسجيل"]
+];
+$("head").innerHTML = cols.map(c=>`<th data-k="${c[0]}">${c[1]}</th>`).join("");
+$("head").onclick = e => { const k=e.target.dataset.k; if(!k) return; sortDir = (sortKey===k)? -sortDir : -1; sortKey=k; render(); };
+
+function fmt(v){
+  if(v==null) return "";
+  if(v.toDate) return v.toDate().toLocaleDateString("ar-EG");
+  return String(v).replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+}
+function render(){
+  const q = $("q").value.trim().toLowerCase();
+  let list = rows.filter(r => !q || Object.values(r).some(v => String(v?.toDate? "" : v).toLowerCase().includes(q)));
+  list.sort((a,b)=>{ let x=a[sortKey], y=b[sortKey]; if(x?.toDate){x=x.toMillis();y=y?.toMillis?.()||0}
+    if(x==null) x=""; if(y==null) y=""; return (x>y?1:x<y?-1:0)*sortDir; });
+  $("body").innerHTML = list.map(r=>"<tr>"+cols.map(c=>`<td${["phone","parentPhone"].includes(c[0])?' class="ltr"':''}>${fmt(r[c[0]])}</td>`).join("")+"</tr>").join("");
+  const active = rows.filter(r=>(r.studyMinutes||0)>0||(r.completedLessonsCount||0)>0).length;
+  $("stats").textContent = `إجمالي الطلاب: ${rows.length} • ظاهر: ${list.length} • بدأوا مذاكرة: ${active}`;
+}
+async function load(){
+  $("msg").textContent = "جاري التحميل...";
+  try{
+    const [pp, us] = await Promise.all([getDocs(collection(db,"public_profiles")), getDocs(collection(db,"users"))]);
+    const priv = {}; us.forEach(d=>priv[d.id]=d.data());
+    rows = pp.docs.map(d=>({id:d.id, ...priv[d.id], ...d.data()}));
+    $("msg").style.display="none"; $("app").style.display="block"; render();
+  }catch(e){
+    $("msg").innerHTML = '<div>مفيش صلاحية أو حصل خطأ</div><div class="err">'+(e.code||"")+" "+(e.message||e)+"</div>";
+  }
+}
+$("in").onclick = async()=>{ try{ await signInWithPopup(auth,new GoogleAuthProvider()); }catch(e){ $("msg").style.display="block"; $("msg").innerHTML='<div class="err">'+(e.code||"")+" "+(e.message||e)+"</div>"; } };
+$("out").onclick = ()=>signOut(auth);
+$("q").oninput = render; $("ref").onclick = load;
+onAuthStateChanged(auth,u=>{
+  $("in").style.display = u?"none":""; $("out").style.display = u?"":"none";
+  $("who").textContent = u?(u.email||"ضيف"):"";
+  if(u && u.email){ load(); } else { $("app").style.display="none"; $("msg").style.display="block"; $("msg").textContent="سجّل دخول بحساب الأدمن."; }
+});
+</script>
+</body>
+</html>
